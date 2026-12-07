@@ -2,6 +2,7 @@
 import importlib.util
 import io
 import json
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -10,6 +11,8 @@ from pathlib import Path
 
 _SPEC = importlib.util.spec_from_file_location("nds_check", Path(__file__).resolve().parent / "nds_check.py")
 nds_check = importlib.util.module_from_spec(_SPEC)
+# Register before executing: on Python < 3.14, @dataclass looks the module up in sys.modules.
+sys.modules["nds_check"] = nds_check
 _SPEC.loader.exec_module(nds_check)
 
 GOOD_PAGE = """<!doctype html>

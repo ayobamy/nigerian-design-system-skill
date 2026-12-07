@@ -1,6 +1,7 @@
 """Behaviour tests for the reference generators. Run: python3 -m unittest -v test_tools (from tools/)."""
 import importlib.util
 import io
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -12,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 def load(name):
     spec = importlib.util.spec_from_file_location(name, HERE / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod  # some stdlib features look the module up while it executes
     spec.loader.exec_module(mod)
     return mod
 
