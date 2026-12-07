@@ -1,0 +1,40 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checker:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests
+        working-directory: nigerian-design-system/scripts
+        run: python -m unittest -v test_nds_check
+      - name: Skill frontmatter
+        run: |
+          python - <<'EOF'
+          import re, sys
+          t = open("nigerian-design-system/SKILL.md", encoding="utf-8").read()
+          m = re.match(r"^---\n(.*?)\n---\n", t, re.S)
+          if not m:
+              sys.exit("SKILL.md has no frontmatter")
+          fm = dict(line.split(": ", 1) for line in m.group(1).splitlines())
+          if not re.fullmatch(r"[a-z0-9-]{1,64}", fm.get("name", "")):
+              sys.exit("bad or missing name")
+          d = fm.get("description", "")
+          if not d or len(d) > 1024 or "<" in d or ">" in d:
+              sys.exit("bad or missing description")
+          print("frontmatter ok")
+          EOF
