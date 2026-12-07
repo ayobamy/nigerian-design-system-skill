@@ -38,7 +38,9 @@ npx skills add ayobamy/nigerian-design-system-skill -a codex -a cursor -a github
 ```
 
 Agent ids include `claude-code`, `codex`, `cursor`, `github-copilot`, `gemini-cli`, `opencode`,
-`windsurf`, `goose`, `amp`, `cline` and `roo`. Pass `-a '*'` for all of them.
+`windsurf`, `goose`, `amp`, `cline` and `roo`. Pass `-a '*'` for all of them. The CLI's
+own [agent list](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) is the
+authority if an id changes.
 
 ### By hand
 

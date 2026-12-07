@@ -46,6 +46,8 @@ jobs:
               if not m:
                   errors.append(f"{skill_md}: no frontmatter")
                   continue
+              # Simple top-level key: value parser (no PyYAML on the runner). A folded
+              # multi-line description would read as empty and fail loudly here.
               fm = {}
               for line in m.group(1).splitlines():
                   key, sep, value = line.partition(":")
@@ -57,11 +59,12 @@ jobs:
               if name != folder:
                   errors.append(f"{skill_md}: name {name!r} must match its folder {folder!r}")
               d = fm.get("description", "")
+              # Angle brackets are stricter than the spec; some clients reject them.
               if not d or len(d) > 1024 or "<" in d or ">" in d:
                   errors.append(f"{skill_md}: description missing, over 1024 characters, or has angle brackets")
               if len(fm.get("compatibility", "")) > 500:
                   errors.append(f"{skill_md}: compatibility over 500 characters")
-              if t.count("\n") > 500:
+              if len(t.splitlines()) > 500:
                   errors.append(f"{skill_md}: over 500 lines; move detail into references/")
           if not list(Path("skills").glob("*/SKILL.md")):
               errors.append("no skills/*/SKILL.md found")

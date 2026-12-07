@@ -1,7 +1,7 @@
 ---
 name: nigerian-design-system
 description: Build or review Nigerian government websites and services with the Nigerian Design System (NDS, design.gov.ng). Use when the user mentions NDS, design.gov.ng, NITDA, a .gov.ng site, or a Nigerian federal ministry, department or agency (MDA) website or online service; when a project depends on @nigerian-design-system/react or @nigerian-design-system/styles, or its markup uses nds-* classes or --nds-* CSS variables; or when asked to check a page against NDS rules (masthead, WCAG 2.2 AA, 700 KB, 3G).
-license: MIT for SKILL.md and scripts; references quote design.gov.ng material that has no published licence (see references/content-and-brand.md)
+license: MIT (references/ quote design.gov.ng material, which has no published licence; see references/content-and-brand.md)
 compatibility: Works with any Agent Skills client. scripts/nds_check.py needs Python 3.10+ (standard library only); everything else is Markdown.
 metadata:
   version: "1.1.0"
