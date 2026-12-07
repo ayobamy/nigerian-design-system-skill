@@ -3,7 +3,7 @@
 ## Not official
 
 This is an independent, community project. It is **not** made, endorsed or reviewed by
-the Federal Government of Nigeria, NITDA, the NWDS team or the Nigerian Design System team.
+the Federal Government of Nigeria, NITDA or the Nigerian Design System team.
 The official source is always https://www.design.gov.ng.
 
 ## What is ours and what isn't
@@ -20,7 +20,8 @@ markup. Each component file links to its source page.
 ## Owners of the NDS material
 
 If you represent the Nigerian Design System and want any material changed, attributed
-differently or removed, open an issue or contact the maintainer, and it will be done
+differently or removed, open an issue at
+https://github.com/ayobamy/nigerian-design-system-skill/issues and it will be done
 promptly. When an official licence is published on design.gov.ng, this notice will be
 updated to match it.
 

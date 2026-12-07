@@ -35,7 +35,8 @@ Enter your last name
 ## React
 ```tsx
 import { ErrorSummary } from "@nigerian-design-system/react";
-  <ErrorSummary
+
+<ErrorSummary
   title="There is a problem"
   errors={[{ href: "#first-name", text: "Enter your first name" }, { href: "#last-name", text: "Enter your last name" }]}/>
 ```

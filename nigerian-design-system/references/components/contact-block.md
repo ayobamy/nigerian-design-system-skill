@@ -110,7 +110,8 @@ Closed on public holidays
 ## React
 ```tsx
 import { ContactBlock } from "@nigerian-design-system/react";
-  <ContactBlock
+
+<ContactBlock
   heading="Contact us"/>
 ```
 ## Contact block Contact us

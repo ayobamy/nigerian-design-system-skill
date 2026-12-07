@@ -193,7 +193,8 @@ Sorted by Applications, descending
 ## React
 ```tsx
 import { DataTable } from "@nigerian-design-system/react";
-  <DataTable
+
+<DataTable
   caption="Passport applications by office"
   variant="sortable"
   sortBy="applications"/>

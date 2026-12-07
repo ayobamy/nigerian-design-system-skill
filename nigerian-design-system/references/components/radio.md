@@ -18,7 +18,8 @@ Yes
 ## React
 ```tsx
 import { Radio } from "@nigerian-design-system/react";
-  <Radio
+
+<Radio
   label="Yes"
   name="name-change"
   value="yes"/>

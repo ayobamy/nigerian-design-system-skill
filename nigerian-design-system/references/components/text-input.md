@@ -24,7 +24,8 @@ As it appears on your ID
 ## React
 ```tsx
 import { TextInput } from "@nigerian-design-system/react";
-  <TextInput
+
+<TextInput
   label="First name"
   hint="As it appears on your ID"
   value="Ada"

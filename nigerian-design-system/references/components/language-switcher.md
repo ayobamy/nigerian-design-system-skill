@@ -65,7 +65,8 @@ Yorùbá
 ## React
 ```tsx
 import { LanguageSwitcher } from "@nigerian-design-system/react";
-  <LanguageSwitcher current="en" languages={languages} />
+
+<LanguageSwitcher current="en" languages={languages} />
 ```
 ## Overview
 Use it on any NDS site that is published in more than one language. It belongs on the right of the masthead pre-header, on every page, so people find it before they have to read anything else.

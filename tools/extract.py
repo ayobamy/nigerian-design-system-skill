@@ -97,7 +97,12 @@ def main(src_dir: str, out_dir: str) -> int:
     failures = 0
     for f in sorted(src.glob("*.html")):
         p = Flat()
-        p.feed(f.read_text(encoding="utf-8"))
+        try:
+            p.feed(f.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"UNREADABLE: {f.name}: {e}", file=sys.stderr)
+            failures += 1
+            continue
         if not p.out:
             print(f"NO MAIN CONTENT: {f.name}", file=sys.stderr)
             failures += 1

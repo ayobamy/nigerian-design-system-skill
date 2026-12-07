@@ -24,7 +24,8 @@ Don't include your NIN, BVN or bank details
 ## React
 ```tsx
 import { Textarea } from "@nigerian-design-system/react";
-  <Textarea
+
+<Textarea
   label="Your message"
   hint="Don't include your NIN, BVN or bank details"
   value="I'd like to know the opening hours of the Ikeja office."

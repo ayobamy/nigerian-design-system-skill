@@ -24,7 +24,8 @@ A walk-through of the online steps, from creating an account to paying the fee.
 ## React
 ```tsx
 import { VideoEmbed } from "@nigerian-design-system/react";
-  <VideoEmbed
+
+<VideoEmbed
   title="How to register a business name"
   description="A walk-through of the online steps, from creating an account to paying the fee."/>
 ```

@@ -28,7 +28,8 @@ Every addressable building gets an 11-character code.
 ## React
 ```tsx
 import { Card } from "@nigerian-design-system/react";
-  <Card
+
+<Card
   href="/news/national-postcode-system"
   caption="1 Oct 2026"
   title="Nigeria launches its national digital postcode system"

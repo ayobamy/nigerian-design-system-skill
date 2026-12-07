@@ -251,6 +251,145 @@ class Usage(unittest.TestCase):
         self.assertIn("Not checked:", text)
 
 
+def run_paths(*argv):
+    """Run main() on explicit argv; return (exit_code, stdout, stderr)."""
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = nds_check.main(list(argv))
+    return code, out.getvalue(), err.getvalue()
+
+
+class ReviewRegressions(unittest.TestCase):
+    """One test per finding from the first code review."""
+
+    def test_folder_inside_build_dir_is_still_scanned(self):
+        with tempfile.TemporaryDirectory() as d:
+            site = Path(d, "build", "site")
+            site.mkdir(parents=True)
+            Path(site, "a.css").write_text(".a { color: #000; }", encoding="utf-8")
+            Path(site, "node_modules").mkdir()
+            Path(site, "node_modules", "b.css").write_text(".b { color: #111; }", encoding="utf-8")
+            code, out, err = run_paths("--json", str(site))
+        self.assertEqual(code, 1, err)
+        files = {Path(x["file"]).name for x in json.loads(out)["findings"]}
+        self.assertEqual(files, {"a.css"})
+
+    def test_id_selectors_made_of_hex_letters_are_not_colours(self):
+        css = "#add-to-cart, #feed1:hover, #bad {\n  color: var(--nds-color-text-primary);\n}\n"
+        r = run({"a.css": css})
+        self.assertEqual((r.code, r.findings), (0, []))
+
+    def test_colour_values_still_caught_next_to_selectors(self):
+        r = run({"a.css": "#add { border: 1px solid #abc; background: oklch(0.5 0.1 120); }"})
+        self.assertEqual([x["rule"] for x in r.findings], ["raw-colour", "raw-colour"])
+
+    def test_scss_line_comments_are_ignored_but_urls_are_not_cut(self):
+        scss = "// old: #ffffff\n.a { background: url(//cdn.example/x.png); color: #000; }\n"
+        r = run({"a.scss": scss})
+        self.assertEqual([(x["rule"], x["line"]) for x in r.findings], [("raw-colour", 2)])
+
+    def test_google_fonts_import_in_css_file_is_an_error(self):
+        r = run({"a.css": '@import url("https://fonts.googleapis.com/css2?family=Inter");'})
+        self.assertEqual(r.code, 1)
+        self.assertIn("google-fonts", rules(r.findings, "error"))
+
+    def test_page_without_body_tag_still_gets_page_rules(self):
+        r = run({"index.html": "<!doctype html><html><head><title>x</title></head><h1>Hi</h1></html>"})
+        self.assertTrue({"official-banner", "skip-link"} <= rules(r.findings, "error"))
+
+    def test_srcset_poster_and_css_urls_count_toward_weight(self):
+        big = b"0" * (400 * 1024)
+        page = GOOD_PAGE.replace(
+            '<img src="/img/x.png" alt="">',
+            '<img src="/img/x.png" alt="" srcset="/img/a.png 1x, /img/b.png 2x">'
+            '<video poster="/img/p.png"></video><div style="background:url(\'/img/bg.png\')"></div>')
+        files = {"index.html": page, **ASSETS, "img/a.png": b"0", "img/b.png": big,
+                 "img/p.png": big, "img/bg.png": b"0"}
+        r = run(files)
+        self.assertIn("page-weight", rules(r.findings, "error"))  # 400 KB (largest srcset) + 400 KB poster
+
+    def test_fonts_pulled_in_by_a_linked_stylesheet_are_counted(self):
+        files = {"index.html": GOOD_PAGE, "img/x.png": b"0",
+                 "assets/nds/nds.css": "@font-face { src: url('../fonts/inter.woff2'); }",
+                 "assets/fonts/inter.woff2": b"0" * (750 * 1024)}
+        r = run(files)
+        self.assertIn("page-weight", rules(r.findings, "error"))
+
+    def test_canonical_link_is_not_an_asset(self):
+        page = GOOD_PAGE.replace("</head>", '<link rel="canonical" href="/about/"></head>')
+        r = run({"index.html": page, **ASSETS})
+        self.assertEqual(r.findings, [])
+
+    def test_asset_outside_site_root_is_not_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            site = Path(d, "site")
+            site.mkdir()
+            Path(d, "secret.png").write_bytes(b"0" * (800 * 1024))
+            page = GOOD_PAGE.replace('src="/img/x.png"', 'src="../secret.png"').replace(
+                '<link rel="stylesheet" href="/assets/nds/nds.css">', "")
+            Path(site, "index.html").write_text(page, encoding="utf-8")
+            code, out, err = run_paths("--json", str(site))
+        found = json.loads(out)["findings"]
+        self.assertNotIn("page-weight", rules(found))
+        self.assertTrue(any("outside site root" in x["message"] for x in found))
+
+    def test_jsx_img_with_gt_inside_braces_and_alt_is_fine(self):
+        r = run({"A.tsx": 'const A = () => <img src={a > b ? x : y} alt="" />;\n'})
+        self.assertNotIn("img-alt", rules(r.findings))
+
+    def test_jsx_img_with_spread_props_only_warns(self):
+        r = run({"A.tsx": "const A = (p) => <img {...p} />;\n"})
+        self.assertEqual(r.code, 0)
+        self.assertIn("img-alt", rules(r.findings, "warn"))
+
+    def test_jsx_anchor_href_made_of_hex_letters_is_not_a_colour(self):
+        r = run({"A.tsx": 'const A = () => <a href="#feed">Feed</a>;\n'})
+        self.assertEqual((r.code, r.findings), (0, []))
+
+    def test_unsupported_file_given_by_name_exits_2(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "notes.txt")
+            p.write_text("hi", encoding="utf-8")
+            code, out, err = run_paths(str(p))
+        self.assertEqual(code, 2)
+        self.assertIn("unsupported file type", err)
+
+    def test_empty_skip_link_target_is_an_error(self):
+        page = GOOD_PAGE.replace('class="nds-skip-link" href="#main"', 'class="nds-skip-link" href="#"')
+        r = run({"index.html": page, **ASSETS})
+        self.assertIn("skip-link-target", rules(r.findings, "error"))
+
+    def test_skip_link_order_compares_columns_on_one_line(self):
+        page = GOOD_PAGE.replace('<a class="nds-skip-link"', '<a href="/">Home</a><a class="nds-skip-link"')
+        r = run({"index.html": page, **ASSETS})
+        self.assertIn("skip-link-order", rules(r.findings, "warn"))
+
+    def test_html_comments_and_scripts_are_not_content(self):
+        page = GOOD_PAGE.replace("</main>", "<!-- removed fonts.googleapis.com and N5,000 --></main>").replace(
+            "</body>", '<script>const s = "NGN 5000"; const t = ">here<";</script></body>')
+        r = run({"index.html": page, **ASSETS})
+        self.assertEqual(r.findings, [])
+
+    def test_vue_style_binding_and_modern_colour_functions(self):
+        r = run({"A.vue": "<template><p :style=\"{color:'#ff0000'}\">x</p></template>",
+                 "b.css": ".b { color: hwb(0 0% 0%); }"})
+        self.assertEqual([x["rule"] for x in r.findings], ["raw-colour", "raw-colour"])
+
+    def test_control_characters_in_file_names_are_not_printed(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "evil\x1b[31m.css")
+            p.write_text(".a { color: #000; }", encoding="utf-8")
+            code, out, err = run_paths(str(p))
+        self.assertNotIn("\x1b", out)
+        self.assertIn("evil?[31m.css", out)
+
+    def test_bad_max_kb_and_root_exit_2(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "a.css").write_text(".a{}", encoding="utf-8")
+            self.assertEqual(run_paths("--max-kb", "0", d)[0], 2)
+            self.assertEqual(run_paths("--root", str(Path(d, "nope")), d)[0], 2)
+
+
 class MorePageRules(unittest.TestCase):
     def test_page_without_h1_warns(self):
         page = GOOD_PAGE.replace("<h1>Apply for a passport</h1>", "")

@@ -18,7 +18,8 @@ Email
 ## React
 ```tsx
 import { Checkbox } from "@nigerian-design-system/react";
-  <Checkbox
+
+<Checkbox
   label="Email"
   name="contact"
   value="email"/>

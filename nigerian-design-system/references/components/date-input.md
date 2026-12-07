@@ -45,7 +45,8 @@ Year
 ## React
 ```tsx
 import { DateInput } from "@nigerian-design-system/react";
-  <DateInput
+
+<DateInput
   legend="Date of birth"
   type="typed"
   hint="For example, 27 3 2007"

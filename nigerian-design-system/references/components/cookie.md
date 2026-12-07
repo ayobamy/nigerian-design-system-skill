@@ -42,7 +42,8 @@ Reject
 ## React
 ```tsx
 import { CookieBanner } from "@nigerian-design-system/react";
-  <CookieBanner
+
+<CookieBanner
   privacyHref="/privacy"/>
 ```
 ## Cookie banner We use cookies to improve this website

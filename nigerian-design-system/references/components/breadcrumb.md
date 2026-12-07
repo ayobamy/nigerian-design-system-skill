@@ -30,7 +30,8 @@ Request a copy of a birth certificate
 ## React
 ```tsx
 import { Breadcrumb } from "@nigerian-design-system/react";
-  <Breadcrumb
+
+<Breadcrumb
   items={[
   { text: "Home", href: "/" },
   { text: "Services", href: "/services" },

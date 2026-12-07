@@ -46,7 +46,8 @@ Where you live, so we can send your message to the right office.
 ## React
 ```tsx
 import { Select } from "@nigerian-design-system/react";
-  <Select
+
+<Select
   label="State"
   hint="Where you live, so we can send your message to the right office."
   required/>

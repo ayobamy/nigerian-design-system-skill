@@ -32,7 +32,8 @@ Your profile details have been updated.
 ## React
 ```tsx
 import { Toast } from "@nigerian-design-system/react";
-  <Toast
+
+<Toast
   state="success"
   title="Changes saved"
   message="Your profile details have been updated."/>

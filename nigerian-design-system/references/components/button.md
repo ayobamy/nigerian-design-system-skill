@@ -12,7 +12,8 @@ Start your application
 ## React
 ```tsx
 import { Button, ArrowRight } from "@nigerian-design-system/react";
-  <Button variant="primary" size="md" icon={<ArrowRight />}>
+
+<Button variant="primary" size="md" icon={<ArrowRight />}>
   Start your application</Button>
 ```
 ## Overview

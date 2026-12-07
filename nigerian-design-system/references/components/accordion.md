@@ -28,7 +28,8 @@ Register with the Corporate Affairs Commission online. It takes about 3 days.
 ## React
 ```tsx
 import { Accordion } from "@nigerian-design-system/react";
-  <Accordion
+
+<Accordion
   title="How do I register a business?"
   content="Register with the Corporate Affairs Commission online. It takes about 3 days."
   open

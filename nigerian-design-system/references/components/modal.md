@@ -42,7 +42,8 @@ Source: https://www.design.gov.ng/components/modal/
 ## React
 ```tsx
 import { Modal } from "@nigerian-design-system/react";
-  <Modal
+
+<Modal
   type="dialog"
   title="Submit your application?"
   showTitle={true}

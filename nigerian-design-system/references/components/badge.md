@@ -13,7 +13,8 @@ Approved
 ## React
 ```tsx
 import { Badge } from "@nigerian-design-system/react";
-  <Badge
+
+<Badge
   label="Approved"
   variant="success"/>
 ```

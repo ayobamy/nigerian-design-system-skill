@@ -1,6 +1,6 @@
 # Nigerian Design System skill for Claude
 
-An unofficial [Claude](https://claude.com/claude-code) skill that helps an AI assistant build
+An unofficial [Claude Code](https://claude.com/claude-code) skill that helps an AI assistant build
 and review Nigerian government websites with the
 [Nigerian Design System (NDS)](https://www.design.gov.ng).
 
@@ -46,15 +46,9 @@ project files at `nigerian-design-system/SKILL.md`.
 
 ## Try it
 
-```text
-Build a "Renew your driver's licence" start page for a fictional federal agency using NDS.
-```
-```text
-Review src/pages/apply.tsx against the Nigerian Design System and fix what's wrong.
-```
-```text
-Which NDS component should I use to let people pick their LGA?
-```
+- "Build a 'Renew your driver's licence' start page for a fictional federal agency using NDS."
+- "Review src/pages/apply.tsx against the Nigerian Design System and fix what's wrong."
+- "Which NDS component should I use to let people pick their LGA?"
 
 ## The checker
 
@@ -66,27 +60,32 @@ python3 nigerian-design-system/scripts/nds_check.py path/to/site
 python3 nigerian-design-system/scripts/nds_check.py --json --max-kb 700 index.html src/
 ```
 
-It scans `.html`, `.htm`, `.css`, `.scss`, `.jsx`, `.tsx` and `.vue` files, skipping
-`node_modules`, `dist` and `build`. It exits `1` if any error is found, `2` on bad usage and `0`
-otherwise.
+It scans `.html`, `.htm`, `.css`, `.scss`, `.jsx`, `.tsx` and `.vue` files. Inside a folder it skips
+`node_modules`, `.git`, `dist`, `build`, `.next`, `out` and `vendor`. It exits `1` if any error is
+found, `2` on bad usage (missing path, unsupported file, bad option) and `0` otherwise. It never runs
+code from the files and makes no network requests, so it's safe on untrusted repositories.
+
+A file counts as a full page, so the page-level rules apply, when it has `<!doctype html>`, `<html>`,
+`<head>` or `<body>`. Fragments and components only get the component rules.
 
 | Rule | Level | What it catches |
 |---|---|---|
 | `official-banner` | error | Full page with no `nds-banner--official` |
-| `skip-link` / `skip-link-target` | error | No skip link, or it points to an id that doesn't exist |
+| `skip-link` / `skip-link-target` | error | No skip link, or its target is empty or an id that doesn't exist |
 | `skip-link-class` / `skip-link-order` | warn | Skip link without the NDS class, or not first in focus order |
-| `raw-colour` | error | Hex, `rgb()` or `hsl()` in CSS, `<style>`, `style=""`, JSX inline styles or styled-components |
+| `raw-colour` | error | Hex or colour functions (`rgb()`, `hsl()`, `oklch()`…) in CSS/SCSS values, `<style>`, `style=""`, Vue `:style`, JSX `style={{}}` or styled-components. A bare hex string elsewhere in JSX is a warning |
 | `raw-colour-fallback` | warn | Raw colour used only as a `var(--nds-…, #fff)` fallback |
-| `img-alt` | error | `<img>` without `alt` |
+| `img-alt` | error | `<img>` without `alt` (a warning in JSX when props are spread in) |
 | `multiple-h1` | error (HTML) / warn (JSX) | More than one page title |
 | `heading-skip` / `no-h1` | warn | `h2` → `h4`, or a page with no `h1` |
 | `multiple-primary` | warn | More than one primary button |
-| `page-weight` | error | Page plus local CSS, JS and images over 700 KB |
-| `page-weight-unmeasured` | warn | Local assets it couldn't find on disk, so couldn't count |
-| `google-fonts` | error | Inter loaded from Google Fonts instead of your own servers |
+| `page-weight` | error | Page plus local CSS, JS, images, `srcset` (largest candidate), video posters and fonts or images pulled in through `url()` over 700 KB |
+| `page-weight-unmeasured` | warn | Local assets it couldn't count: missing on disk, unreadable, or outside the site root |
+| `google-fonts` | error | Inter loaded from Google Fonts (HTML, CSS `@import` or JSX) instead of your own servers |
 | `px-font-size`, `italic`, `justify` | warn | Pixel font sizes, italic emphasis, justified text |
 | `naira-format` | warn | `N5,000`, `NGN 5,000` or `₦ 5,000` instead of `₦5,000` |
 | `link-text` | warn | "click here", "here", "read more" |
+| `unreadable` | error | A file it could not read (permissions, or not UTF-8) |
 
 What it can't check: colour contrast, keyboard behaviour, screen-reader output, zoom and reflow,
 and real load time on 3G. Test those in a browser with axe or Lighthouse and a keyboard.
@@ -103,7 +102,7 @@ nigerian-design-system/          ← the skill (copy this folder)
 └── scripts/
     ├── nds_check.py             ← the checker
     └── test_nds_check.py        ← its tests
-tools/                           ← scripts that rebuild references/components from design.gov.ng
+tools/                           ← refresh.sh and the generators that rebuild references/components
 ```
 
 The references are a snapshot of design.gov.ng taken on **7 December 2026**. The CSS variable
@@ -119,18 +118,19 @@ tools/refresh.sh
 git diff --stat
 ```
 
-Read the diff before committing. `tokens.md`, `content-and-brand.md` and `SKILL.md` are kept up
+The generator checks every page has a title and a code sample before it writes anything, and it
+removes files for components that no longer exist. Read the diff before committing. `tokens.md`, `content-and-brand.md` and `SKILL.md` are kept up
 to date by hand: compare them with the
 [Foundations](https://www.design.gov.ng/foundations/) pages when NDS announces changes.
 
 ## Development
 
 ```bash
-cd nigerian-design-system/scripts
-python3 -m unittest -v test_nds_check
+(cd nigerian-design-system/scripts && python3 -m unittest -v test_nds_check)
+(cd tools && python3 -m unittest -v test_tools)
 ```
 
-GitHub Actions runs the same tests on every push and pull request.
+GitHub Actions runs both suites on Python 3.10 to 3.13 for every push and pull request.
 
 Contributions are welcome, especially:
 

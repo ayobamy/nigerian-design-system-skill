@@ -268,7 +268,8 @@ Terms of use
 ## React
 ```tsx
 import { Footer } from "@nigerian-design-system/react";
-  <Footer
+
+<Footer
   organisation={{ name: "Communications, Innovation and Digital Economy", href: "/", logoSrc: "/images/coat-of-arms.png", prefix: "Federal Ministry of" }}
   groups={[
   {

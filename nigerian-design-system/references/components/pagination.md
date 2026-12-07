@@ -65,7 +65,8 @@ Next
 ## React
 ```tsx
 import { Pagination } from "@nigerian-design-system/react";
-  <Pagination
+
+<Pagination
   currentPage={7}
   totalPages={20}
   hrefTemplate="?page={n}"/>

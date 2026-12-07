@@ -52,7 +52,8 @@ national-id-card.pdf selected
 ## React
 ```tsx
 import { FileUpload } from "@nigerian-design-system/react";
-  <FileUpload
+
+<FileUpload
   label="Upload your ID document"
   required
   hint="PDF, JPG or PNG. Maximum 5MB."

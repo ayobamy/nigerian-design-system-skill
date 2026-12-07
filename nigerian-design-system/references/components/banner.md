@@ -30,7 +30,8 @@ Read the notice
 ## React
 ```tsx
 import { Banner } from "@nigerian-design-system/react";
-  <Banner
+
+<Banner
   type="site-wide"
   message="Online services unavailable Saturday 8 November, 10pm to 2am."
   linkText="Read the notice"

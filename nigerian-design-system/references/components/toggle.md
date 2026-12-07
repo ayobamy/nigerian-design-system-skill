@@ -26,7 +26,8 @@ Off
 ## React
 ```tsx
 import { Toggle } from "@nigerian-design-system/react";
-  <Toggle
+
+<Toggle
   label="Email updates"
   onChange={(next) => {
   // Save immediately, then announce e.g. "Email updates turned on"

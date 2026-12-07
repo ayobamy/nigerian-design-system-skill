@@ -18,7 +18,8 @@ The selected file must be smaller than 5MB
 ## React
 ```tsx
 import { Alert } from "@nigerian-design-system/react";
-  <Alert
+
+<Alert
   status="error"
   title="There is a problem"
   message="The selected file must be smaller than 5MB"/>

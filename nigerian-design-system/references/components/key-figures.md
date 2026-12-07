@@ -28,7 +28,8 @@ Source: https://www.design.gov.ng/components/key-figures/
 ## React
 ```tsx
 import { KeyFigures } from "@nigerian-design-system/react";
-  <KeyFigures
+
+<KeyFigures
   divider={true}
   align="center"
   source="Source: 3MTT programme website, November 2026."

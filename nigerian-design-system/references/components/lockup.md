@@ -21,7 +21,8 @@ Communications, Innovation and Digital Economy
 ## React
 ```tsx
 import { Lockup } from "@nigerian-design-system/react";
-  <Lockup type="ministry" name="Interior" href="/" />
+
+<Lockup type="ministry" name="Interior" href="/" />
 ```
 Added 16 November 2026 · New
 ## Overview

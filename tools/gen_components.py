@@ -28,8 +28,39 @@ def tidy_react(code: str) -> str:
     code = code.strip()
     code = code.replace("// Import the component", "").replace("// Use it", "\n")
     code = re.sub(r";\s*<", ";\n\n<", code)
-    code = re.sub(r"\s{2,}", lambda m: "\n  " if len(m.group()) >= 2 else m.group(), code)
-    return code.strip()
+    # The docs page collapses line breaks into runs of spaces. Turn those runs back into
+    # line breaks, but only outside string literals so text like "a  b" is kept as written.
+    out, quote, i = [], "", 0
+    while i < len(code):
+        c = code[i]
+        if quote:
+            out.append(c)
+            if c == quote:
+                quote = ""
+            i += 1
+        elif c in "\"'`":
+            quote = c
+            out.append(c)
+            i += 1
+        elif code.startswith("  ", i):
+            j = i
+            while j < len(code) and code[j] == " ":
+                j += 1
+            out.append("\n  ")
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out).strip()
+
+
+def validate(text: str, slug: str) -> list[str]:
+    problems = []
+    if not text.startswith("# "):
+        problems.append(f"{slug}: no H1 title")
+    if "## HTML" not in text and "## React" not in text:
+        problems.append(f"{slug}: no HTML or React sample")
+    return problems
 
 
 def split_blocks(lines):
@@ -93,15 +124,32 @@ def convert(text: str, slug: str) -> str:
 
 def main(src_dir: str, out_dir: str) -> int:
     src, out = Path(src_dir), Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
     files = sorted(src.glob("components_*.md"))
     if not files:
         print("no component files found", file=sys.stderr)
         return 1
+    # Build everything first, check it, and only then replace the output folder,
+    # so a bad download never leaves half-updated or empty references behind.
+    built, problems = {}, []
     for f in files:
         slug = f.stem.removeprefix("components_")
-        (out / f"{slug}.md").write_text(convert(f.read_text(encoding="utf-8"), slug), encoding="utf-8")
-    print(f"wrote {len(files)} files")
+        try:
+            text = convert(f.read_text(encoding="utf-8"), slug)
+        except (OSError, UnicodeDecodeError) as e:
+            problems.append(f"{slug}: could not read {f.name}: {e}")
+            continue
+        problems += validate(text, slug)
+        built[f"{slug}.md"] = text
+    if problems:
+        print("not writing anything:\n  " + "\n  ".join(problems), file=sys.stderr)
+        return 1
+    out.mkdir(parents=True, exist_ok=True)
+    removed = [p.name for p in out.glob("*.md") if p.name not in built]
+    for name in removed:
+        (out / name).unlink()
+    for name, text in built.items():
+        (out / name).write_text(text, encoding="utf-8")
+    print(f"wrote {len(built)} files" + (f"; removed {len(removed)}: {', '.join(removed)}" if removed else ""))
     return 0
 
 

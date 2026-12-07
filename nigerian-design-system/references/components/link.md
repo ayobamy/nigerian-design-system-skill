@@ -10,7 +10,8 @@ Source: https://www.design.gov.ng/components/link/
 ## React
 ```tsx
 import { Link } from "@nigerian-design-system/react";
-  <Link href="/applications/status" size="md">
+
+<Link href="/applications/status" size="md">
   Check your application status</Link>
 ```
 ## Overview

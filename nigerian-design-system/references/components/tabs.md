@@ -58,7 +58,8 @@ The fee depends on the number of pages and how long the passport is valid. You p
 ## React
 ```tsx
 import { Tabs } from "@nigerian-design-system/react";
-  <Tabs
+
+<Tabs
   label="Passport application"
   tabs={[
   { label: "Overview", content: <p>Use this service to apply for a new Nigerian passport or renew one that has expired. It takes about 20 minutes, and you will need to book an appointment to have your photo and fingerprints taken.</p> },
