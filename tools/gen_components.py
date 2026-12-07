@@ -30,7 +30,10 @@ def tidy_react(code: str) -> str:
     code = re.sub(r";\s*<", ";\n\n<", code)
     # The docs page collapses line breaks into runs of spaces. Turn those runs back into
     # line breaks, but only outside string literals so text like "a  b" is kept as written.
-    out, quote, i = [], "", 0
+    # An apostrophe only opens a string after an operator or bracket, so JSX text like
+    # "Don't" doesn't switch formatting off for the rest of the sample.
+    openers = set("=({[,:?!&|+;")
+    out, quote, i, prev = [], "", 0, ""
     while i < len(code):
         c = code[i]
         if quote:
@@ -38,9 +41,10 @@ def tidy_react(code: str) -> str:
             if c == quote:
                 quote = ""
             i += 1
-        elif c in "\"'`":
+        elif c in "\"`" or (c == "'" and (prev in openers or prev == "")):
             quote = c
             out.append(c)
+            prev = c
             i += 1
         elif code.startswith("  ", i):
             j = i
@@ -50,6 +54,8 @@ def tidy_react(code: str) -> str:
             i = j
         else:
             out.append(c)
+            if not c.isspace():
+                prev = c
             i += 1
     return "".join(out).strip()
 

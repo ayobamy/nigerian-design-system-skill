@@ -39,6 +39,7 @@ ITALIC = re.compile(r"font-style\s*:\s*italic", re.I)
 JUSTIFY = re.compile(r"text-align\s*:\s*justify", re.I)
 GOOGLE_FONTS = re.compile(r"fonts\.(?:googleapis|gstatic)\.com", re.I)
 CSS_URL = re.compile(r"url\(\s*(['\"]?)([^'\")]+)\1\s*\)", re.I)
+CSS_IMPORT = re.compile(r"@import\s+(['\"])([^'\"]+)\1", re.I)
 # Naira written wrongly: N5,000 / NGN 5,000 / ₦ 5,000
 BAD_NAIRA = [
     (re.compile(r"(?<![\w#&])N\d{1,3}(?:,\d{3})+(?:\.\d+)?\b"), "N5,000"),
@@ -68,11 +69,48 @@ def blank(m: re.Match) -> str:
     return re.sub(r"[^\n]", " ", m.group())
 
 
+QUOTE_OPENERS = set("=({[,:?!&|+;") | {""}  # an apostrophe after these starts a string
+
+
 def strip_comments(text: str, line_comments: bool) -> str:
-    text = re.sub(r"/\*.*?\*/", blank, text, flags=re.S)
-    if line_comments:  # SCSS and CSS-in-JS; skip "//" after ":" or "(" as in http:// and url(//cdn)
-        text = re.sub(r"(?<![:(\"'\w/])//[^\n]*", blank, text)
-    return text
+    """Blank out /* */ comments (and // comments if line_comments), skipping quoted strings.
+
+    Double quotes and backticks always open a string. An apostrophe opens one only after
+    an operator or bracket, so prose like "Don't" in JSX text does not hide later code.
+    Single- and double-quoted strings end at a line break.
+    """
+    out = list(text)
+    i, n, quote, prev = 0, len(text), "", ""
+    while i < n:
+        c = text[i]
+        if quote:
+            if c == "\\":
+                i += 2
+                continue
+            if c == quote or (c == "\n" and quote != "`"):
+                quote = ""
+            i += 1
+            continue
+        if c == "/" and text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = n if end == -1 else end + 2
+            for j in range(i, end):
+                if out[j] != "\n":
+                    out[j] = " "
+            i = end
+            continue
+        # "//" after ":" or "(" is a URL (http://, url(//cdn)), not a comment
+        if line_comments and c == "/" and text.startswith("//", i) and prev not in (":", "("):
+            while i < n and text[i] != "\n":
+                out[i] = " "
+                i += 1
+            continue
+        if c in "\"`" or (c == "'" and prev in QUOTE_OPENERS):
+            quote = c
+        if not c.isspace():
+            prev = c
+        i += 1
+    return "".join(out)
 
 
 def check_css_text(path: str, text: str, base_line: int, line_comments: bool = False) -> list[Finding]:
@@ -207,8 +245,7 @@ class PageParser(HTMLParser):
         if tag == "video":
             self._add_ref(a.get("poster", ""))
         if "srcset" in a:
-            group = [c.strip().split()[0] for c in a["srcset"].split(",") if c.strip()]
-            group = [unquote(g.split("?")[0]) for g in group if not NON_LOCAL.match(g)]
+            group = [unquote(g.split("?")[0]) for g in srcset_urls(a["srcset"]) if not NON_LOCAL.match(g)]
             if group:
                 self.srcsets.append(group)
 
@@ -234,7 +271,7 @@ def resolve_asset(ref: str, base_dir: Path, root: Path) -> tuple[Path | None, st
     p = (root / ref.lstrip("/")) if ref.startswith("/") else (base_dir / ref)
     try:
         p = p.resolve()
-    except (OSError, RuntimeError):
+    except (OSError, RuntimeError, ValueError):  # ValueError: e.g. a NUL byte from %00
         return None, "unresolvable"
     if not p.is_relative_to(root):
         return None, "outside site root"
@@ -252,8 +289,29 @@ def file_size(p: Path) -> int | None:
 
 def css_urls(css: str) -> list[str]:
     css = strip_comments(css, line_comments=False)
-    return [unquote(m.group(2).strip().split("?")[0].split("#")[0])
-            for m in CSS_URL.finditer(css) if not NON_LOCAL.match(m.group(2).strip())]
+    refs = [m.group(2).strip() for rx in (CSS_URL, CSS_IMPORT) for m in rx.finditer(css)]
+    return [unquote(r.split("?")[0].split("#")[0]) for r in refs if not NON_LOCAL.match(r)]
+
+
+def srcset_urls(value: str) -> list[str]:
+    """URLs in a srcset, per the HTML parsing rules: a URL runs to whitespace, so commas
+    inside it (as in data: URLs) are kept; trailing commas end the candidate."""
+    urls, i, n = [], 0, len(value)
+    while i < n:
+        while i < n and (value[i].isspace() or value[i] == ","):
+            i += 1
+        start = i
+        while i < n and not value[i].isspace():
+            i += 1
+        url = value[start:i]
+        ended = url.endswith(",")
+        url = url.rstrip(",")
+        if url:
+            urls.append(url)
+        if not ended:  # skip descriptors up to the next comma
+            while i < n and value[i] != ",":
+                i += 1
+    return urls
 
 
 def measure_weight(path: Path, text: str, p: PageParser, root: Path) -> tuple[int, list[str]]:
@@ -320,7 +378,7 @@ def check_html(path: Path, text: str, root: Path, max_kb: int) -> list[Finding]:
     for ln, css in p.style_blocks:
         out += [x for x in check_css_text(f, css, ln) if x.rule != "google-fonts"]
     for ln, css in p.style_attrs:
-        out += check_css_text(f, css, ln)
+        out += [x for x in check_css_text(f, css, ln) if x.rule != "google-fonts"]
     for ln in p.imgs_no_alt:
         out.append(Finding(f, ln, "error", "img-alt", "<img> without alt: describe it, or alt=\"\" if decorative"))
 
@@ -465,7 +523,8 @@ def iter_files(given: Path):
 
 
 def printable(s: str) -> str:
-    return re.sub(r"[\x00-\x1f\x7f-\x9f]", "?", s)
+    """Replace control and bidi-override characters so file names can't rewrite the terminal."""
+    return re.sub(r"[\x00-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]", "?", s)
 
 
 def main(argv: list[str] | None = None) -> int:

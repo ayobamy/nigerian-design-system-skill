@@ -390,6 +390,55 @@ class ReviewRegressions(unittest.TestCase):
             self.assertEqual(run_paths("--root", str(Path(d, "nope")), d)[0], 2)
 
 
+class SecondReviewRegressions(unittest.TestCase):
+    """One test per finding from the re-review."""
+
+    def test_nul_byte_in_asset_url_does_not_crash(self):
+        page = GOOD_PAGE.replace('src="/img/x.png"', 'src="a%00b.png" srcset="c%00d.png 2x"')
+        r = run({"index.html": page, "later.css": ".a { color: #000; }", **ASSETS})
+        self.assertEqual(r.code, 1)  # from later.css, which must still be checked
+        self.assertIn("raw-colour", rules(r.findings, "error"))
+        self.assertTrue(any("unresolvable" in x["message"] for x in r.findings))
+
+    def test_comment_opener_inside_a_string_does_not_hide_code(self):
+        src = 'const g = "assets/*";\nexport default () => <img src="x.png" />;\n/* note */\n'
+        r = run({"g.jsx": src})
+        self.assertIn("img-alt", rules(r.findings, "error"))
+        css = '.a::after { content: "/*"; color: #000; }\n/* real comment */\n'
+        r2 = run({"a.css": css})
+        self.assertIn("raw-colour", rules(r2.findings, "error"))
+
+    def test_apostrophe_in_jsx_text_does_not_hide_comments(self):
+        src = "const A = () => <p>Don't</p>;\n// const c = '#ff0000';\n"
+        r = run({"A.jsx": src})
+        self.assertEqual((r.code, r.findings), (0, []))
+
+    def test_css_import_in_linked_stylesheet_is_counted(self):
+        files = {"index.html": GOOD_PAGE, "img/x.png": b"0",
+                 "assets/nds/nds.css": '@import "theme.css";',
+                 "assets/nds/theme.css": "/*" + "x" * (720 * 1024) + "*/"}
+        r = run(files)
+        self.assertIn("page-weight", rules(r.findings, "error"))
+
+    def test_data_uri_in_srcset_is_not_split_on_commas(self):
+        page = GOOD_PAGE.replace('alt=""', 'alt="" srcset="data:image/png;base64,AAAA 1x, /img/x.png 2x"')
+        r = run({"index.html": page, **ASSETS})
+        self.assertEqual(r.findings, [])
+
+    def test_google_fonts_in_style_attribute_reported_once(self):
+        page = GOOD_PAGE.replace('<p class="intro">',
+                                 '<p style="background:url(https://fonts.gstatic.com/x.woff2)">')
+        r = run({"index.html": page, **ASSETS})
+        self.assertEqual([x["rule"] for x in r.findings].count("google-fonts"), 1)
+
+    def test_bidi_override_in_file_name_is_not_printed(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "x‮gpj.css")
+            p.write_text(".a { color: #000; }", encoding="utf-8")
+            code, out, err = run_paths(str(p))
+        self.assertNotIn("‮", out)
+
+
 class MorePageRules(unittest.TestCase):
     def test_page_without_h1_warns(self):
         page = GOOD_PAGE.replace("<h1>Apply for a passport</h1>", "")

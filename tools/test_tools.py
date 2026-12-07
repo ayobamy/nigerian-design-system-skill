@@ -47,6 +47,10 @@ class TidyReact(unittest.TestCase):
         self.assertEqual(gen.tidy_react('<Button  label="a  b">Go</Button>'),
                          '<Button\n  label="a  b">Go</Button>')
 
+    def test_apostrophe_in_jsx_text_does_not_stop_formatting(self):
+        self.assertEqual(gen.tidy_react("<Alert>Don't go</Alert>  <Button  variant='primary'/>"),
+                         "<Alert>Don't go</Alert>\n  <Button\n  variant='primary'/>")
+
 
 class GenComponents(unittest.TestCase):
     def test_writes_samples_and_drops_reference_sections(self):
