@@ -6,6 +6,11 @@ It follows the open Agent Skills format, so it works in any agent that supports 
 OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Windsurf, Goose, Amp, Cline, Roo
 Code and others. Agents without skill support can still read it as plain Markdown.
 
+![Installing the skill with npx skills add, then the NDS service page an AI agent built with it for a fictional agency](docs/media/nds-skill-install.gif)
+
+*Installing the skill, then a one-page demo an agent built with it. The agency is fictional;
+the page uses the official NDS CSS and icons.*
+
 With the skill installed, your agent:
 
 - builds pages with the correct NDS page shell (skip link, official banner, header, footer)
