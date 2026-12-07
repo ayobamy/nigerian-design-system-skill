@@ -42,6 +42,16 @@ Agent ids include `claude-code`, `codex`, `cursor`, `github-copilot`, `gemini-cl
 own [agent list](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) is the
 authority if an id changes.
 
+By default the installer writes one copy to `.agents/skills/nigerian-design-system/`, which
+Codex, Cursor, GitHub Copilot and Gemini CLI read directly. Agents with their own folder, such as
+Claude Code (`.claude/skills/`), Windsurf, Goose and Roo Code, get a symlink to that copy. Add
+`--copy` if you want a separate real copy in each agent's folder instead, for example on Windows,
+or when your tooling or repository doesn't handle symlinks well:
+
+```bash
+npx skills add ayobamy/nigerian-design-system-skill -a claude-code -a codex --copy
+```
+
 ### By hand
 
 The skill is the folder [`skills/nigerian-design-system/`](skills/nigerian-design-system). Copy it
