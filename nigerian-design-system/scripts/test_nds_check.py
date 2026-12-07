@@ -413,6 +413,16 @@ class SecondReviewRegressions(unittest.TestCase):
         r = run({"A.jsx": src})
         self.assertEqual((r.code, r.findings), (0, []))
 
+    def test_stray_backtick_in_jsx_text_does_not_hide_comments(self):
+        src = '<p>Use the ` key</p>\n/* was "#fff" */\nconst x = <img src="a.png" />;\n'
+        r = run({"bt.jsx": src})
+        self.assertEqual([(x["rule"], x["line"]) for x in r.findings], [("img-alt", 3)])
+
+    def test_tagged_templates_still_count_as_strings(self):
+        src = "const B = styled.div`\n  content: '/*';\n  color: #000;\n`;\n"
+        r = run({"B.tsx": src})
+        self.assertIn("raw-colour", rules(r.findings, "error"))
+
     def test_css_import_in_linked_stylesheet_is_counted(self):
         files = {"index.html": GOOD_PAGE, "img/x.png": b"0",
                  "assets/nds/nds.css": '@import "theme.css";',

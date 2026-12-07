@@ -105,7 +105,10 @@ def strip_comments(text: str, line_comments: bool) -> str:
                 out[i] = " "
                 i += 1
             continue
-        if c in "\"`" or (c == "'" and prev in QUOTE_OPENERS):
+        # A backtick opens a template after an operator/bracket, or straight after a tag
+        # name as in css`...` or styled.div`...`; a lone backtick in prose does not.
+        tagged = i > 0 and (text[i - 1].isalnum() or text[i - 1] in "_)$")
+        if c == '"' or (c == "'" and prev in QUOTE_OPENERS) or (c == "`" and (prev in QUOTE_OPENERS or tagged)):
             quote = c
         if not c.isspace():
             prev = c
