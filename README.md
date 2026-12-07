@@ -90,6 +90,12 @@ A file counts as a full page, so the page-level rules apply, when it has `<!doct
 What it can't check: colour contrast, keyboard behaviour, screen-reader output, zoom and reflow,
 and real load time on 3G. Test those in a browser with axe or Lighthouse and a keyboard.
 
+Known limitations: it reads JSX and CSS with patterns, not a full parser. A template string right
+after a keyword (`` return `/* … */` ``) can have comment-like text inside it blanked, and a lone
+backtick straight after a word in JSX text (``word` key``) can make later comments count as code.
+Both are rare. They can only cause a missed finding inside that span or an extra warning, and never
+turn a failing file into a pass.
+
 ## What's inside
 
 ```text
