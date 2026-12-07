@@ -1,10 +1,12 @@
-# Nigerian Design System skill for Claude
+# Nigerian Design System skill for AI agents
 
-An unofficial [Claude Code](https://claude.com/claude-code) skill that helps an AI assistant build
-and review Nigerian government websites with the
-[Nigerian Design System (NDS)](https://www.design.gov.ng).
+An unofficial [Agent Skill](https://agentskills.io) that helps AI coding agents build and review
+Nigerian government websites with the [Nigerian Design System (NDS)](https://www.design.gov.ng).
+It follows the open Agent Skills format, so it works in any agent that supports it: Claude Code,
+OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Windsurf, Goose, Amp, Cline, Roo
+Code and others. Agents without skill support can still read it as plain Markdown.
 
-With the skill installed, Claude:
+With the skill installed, your agent:
 
 - builds pages with the correct NDS page shell (skip link, official banner, header, footer)
 - uses NDS colour, type and spacing tokens instead of raw values
@@ -19,30 +21,71 @@ With the skill installed, Claude:
 
 ## Install
 
-### Claude Code: for all your projects
+### Any agent, with the `skills` installer
+
+The [`skills` CLI](https://github.com/vercel-labs/skills) installs Agent Skills into whichever
+agents you use. It needs Node.js 22.20 or later.
+
+```bash
+# into the current project, for the agents it detects
+npx skills add ayobamy/nigerian-design-system-skill
+
+# for your user account, in every project
+npx skills add ayobamy/nigerian-design-system-skill -g
+
+# for specific agents
+npx skills add ayobamy/nigerian-design-system-skill -a codex -a cursor -a github-copilot
+```
+
+Agent ids include `claude-code`, `codex`, `cursor`, `github-copilot`, `gemini-cli`, `opencode`,
+`windsurf`, `goose`, `amp`, `cline` and `roo`. Pass `-a '*'` for all of them.
+
+### By hand
+
+The skill is the folder [`skills/nigerian-design-system/`](skills/nigerian-design-system). Copy it
+into the skills folder your agent reads:
 
 ```bash
 git clone https://github.com/ayobamy/nigerian-design-system-skill.git
-mkdir -p ~/.claude/skills
-cp -R nigerian-design-system-skill/nigerian-design-system ~/.claude/skills/
+cp -R nigerian-design-system-skill/skills/nigerian-design-system <skills-folder>/
 ```
 
-### Claude Code: for one project (shared with your team through git)
+| Agent | In a project (commit it to share with your team) | For your user account |
+|---|---|---|
+| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
+| OpenAI Codex | `.agents/skills/` | `~/.agents/skills/` |
+| Cursor | `.agents/skills/` | `~/.cursor/skills/` |
+| GitHub Copilot | `.agents/skills/` | `~/.copilot/skills/` |
+| Gemini CLI | `.agents/skills/` | `~/.gemini/skills/` |
+| OpenCode | `.agents/skills/` | `~/.config/opencode/skills/` |
+| Windsurf | `.windsurf/skills/` | `~/.codeium/windsurf/skills/` |
+| Goose | `.goose/skills/` | `~/.config/goose/skills/` |
+| Amp | `.agents/skills/` | `~/.config/agents/skills/` |
+| Cline | `.agents/skills/` | `~/.agents/skills/` |
+| Roo Code | `.roo/skills/` | `~/.roo/skills/` |
 
-```bash
-mkdir -p .claude/skills
-cp -R /path/to/nigerian-design-system-skill/nigerian-design-system .claude/skills/
-```
+Many agents share the project folder `.agents/skills/`, so one copy there serves all of them.
+These paths come from the `skills` CLI's
+[agent table](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) as of December 2026.
+If your agent isn't listed, check its docs for "Agent Skills" or "SKILL.md".
 
-Start a new Claude Code session afterwards. The skill loads on its own when you mention NDS,
+Start a new agent session afterwards. The skill loads on its own when you mention NDS,
 design.gov.ng, a `.gov.ng` site or a Nigerian ministry or agency website, or when your project
 uses `@nigerian-design-system/*` packages or `nds-*` classes. You can also ask for it by name:
 "use the nigerian-design-system skill".
 
-### Other assistants
+### Agents without skill support
 
-`SKILL.md` and everything under `references/` is plain Markdown. Point any assistant that reads
-project files at `nigerian-design-system/SKILL.md`.
+Copy the folder into your project, for example to `docs/nds/`, then point your agent's
+instructions file at it (`AGENTS.md`, `.cursorrules`, `.github/copilot-instructions.md`,
+`GEMINI.md`, `CLAUDE.md` or similar):
+
+```markdown
+## Nigerian Design System
+This project follows the Nigerian Design System. Before building or reviewing any page, read
+docs/nds/SKILL.md and follow it, opening the files under docs/nds/references/ that it names.
+Before calling a page done, run: python3 docs/nds/scripts/nds_check.py <changed files>
+```
 
 ## Try it
 
@@ -52,12 +95,12 @@ project files at `nigerian-design-system/SKILL.md`.
 
 ## The checker
 
-`nigerian-design-system/scripts/nds_check.py` is a static checker. It needs only Python 3.10+ and
-has no dependencies. You can use it without Claude, in a terminal or in CI.
+`skills/nigerian-design-system/scripts/nds_check.py` is a static checker. It needs only Python 3.10+ and
+has no dependencies. You can use it without any agent, in a terminal or in CI.
 
 ```bash
-python3 nigerian-design-system/scripts/nds_check.py path/to/site
-python3 nigerian-design-system/scripts/nds_check.py --json --max-kb 700 index.html src/
+python3 skills/nigerian-design-system/scripts/nds_check.py path/to/site
+python3 skills/nigerian-design-system/scripts/nds_check.py --json --max-kb 700 index.html src/
 ```
 
 It scans `.html`, `.htm`, `.css`, `.scss`, `.jsx`, `.tsx` and `.vue` files. Inside a folder it skips
@@ -99,7 +142,7 @@ turn a failing file into a pass.
 ## What's inside
 
 ```text
-nigerian-design-system/          ← the skill (copy this folder)
+skills/nigerian-design-system/   ← the skill (copy this folder)
 ├── SKILL.md                     ← rules, page shell, component picker, workflow
 ├── references/
 │   ├── tokens.md                ← every --nds-* variable with values and use
@@ -132,7 +175,7 @@ to date by hand: compare them with the
 ## Development
 
 ```bash
-(cd nigerian-design-system/scripts && python3 -m unittest -v test_nds_check)
+(cd skills/nigerian-design-system/scripts && python3 -m unittest -v test_nds_check)
 (cd tools && python3 -m unittest -v test_tools)
 ```
 

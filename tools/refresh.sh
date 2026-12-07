@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild nigerian-design-system/references/components/ from the live design.gov.ng docs.
+# Rebuild skills/nigerian-design-system/references/components/ from the live design.gov.ng docs.
 # Usage: tools/refresh.sh            (run from the repo root)
 # Needs: bash, curl, python3. Review the diff by hand before committing: the generator
 # condenses pages mechanically, and tokens.md / content-and-brand.md / SKILL.md are
@@ -30,5 +30,5 @@ if [ "$failed" -ne 0 ]; then
 fi
 
 python3 -I "$ROOT/tools/extract.py" "$WORK/html" "$WORK/md"
-python3 -I "$ROOT/tools/gen_components.py" "$WORK/md" "$ROOT/nigerian-design-system/references/components"
+python3 -I "$ROOT/tools/gen_components.py" "$WORK/md" "$ROOT/skills/nigerian-design-system/references/components"
 echo "Done. Review with: git diff --stat && git diff"

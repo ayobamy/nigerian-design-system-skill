@@ -28,28 +28,44 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Unit tests
-        working-directory: nigerian-design-system/scripts
+        working-directory: skills/nigerian-design-system/scripts
         run: python -m unittest -v test_nds_check
       - name: Tool tests
         working-directory: tools
         run: python -m unittest -v test_tools
-      - name: Skill frontmatter
+      - name: Skill frontmatter (Agent Skills spec, agentskills.io/specification)
         run: |
           python - <<'EOF'
           import re, sys
-          t = open("nigerian-design-system/SKILL.md", encoding="utf-8").read()
-          m = re.match(r"^---\n(.*?)\n---\n", t, re.S)
-          if not m:
-              sys.exit("SKILL.md has no frontmatter")
-          fm = {}
-          for line in m.group(1).splitlines():
-              key, sep, value = line.partition(":")
-              if sep and not line.startswith((" ", "\t")):
-                  fm[key.strip()] = value.strip()
-          if fm.get("name") != "nigerian-design-system":
-              sys.exit("name must be nigerian-design-system (the folder name), got %r" % fm.get("name"))
-          d = fm.get("description", "")
-          if not d or len(d) > 1024 or "<" in d or ">" in d:
-              sys.exit("description is missing, over 1024 characters, or contains angle brackets")
+          from pathlib import Path
+          errors = []
+          for skill_md in sorted(Path("skills").glob("*/SKILL.md")):
+              folder = skill_md.parent.name
+              t = skill_md.read_text(encoding="utf-8")
+              m = re.match(r"^---\n(.*?)\n---\n", t, re.S)
+              if not m:
+                  errors.append(f"{skill_md}: no frontmatter")
+                  continue
+              fm = {}
+              for line in m.group(1).splitlines():
+                  key, sep, value = line.partition(":")
+                  if sep and not line.startswith((" ", "\t")):
+                      fm[key.strip()] = value.strip()
+              name = fm.get("name", "")
+              if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or len(name) > 64:
+                  errors.append(f"{skill_md}: name {name!r} must be 1-64 lowercase letters, digits and single hyphens")
+              if name != folder:
+                  errors.append(f"{skill_md}: name {name!r} must match its folder {folder!r}")
+              d = fm.get("description", "")
+              if not d or len(d) > 1024 or "<" in d or ">" in d:
+                  errors.append(f"{skill_md}: description missing, over 1024 characters, or has angle brackets")
+              if len(fm.get("compatibility", "")) > 500:
+                  errors.append(f"{skill_md}: compatibility over 500 characters")
+              if t.count("\n") > 500:
+                  errors.append(f"{skill_md}: over 500 lines; move detail into references/")
+          if not list(Path("skills").glob("*/SKILL.md")):
+              errors.append("no skills/*/SKILL.md found")
+          if errors:
+              sys.exit("\n".join(errors))
           print("frontmatter ok")
           EOF
